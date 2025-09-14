@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agenda Escolar — Bimestre IV</title>
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#ffffff; --accent:#2466f2; --success:#19a974; --muted:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial; background:var(--bg); color:#0f172a}
+    header{background:linear-gradient(90deg,#0f172a 0%, #1f3a93 100%); color:white; padding:18px 22px}
+    header h1{margin:0;font-size:20px}
+    .wrap{max-width:1050px;margin:22px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns: 320px 1fr; gap:18px}
+    .card{background:var(--card); border-radius:10px; padding:14px; box-shadow:0 6px 18px rgba(9,30,66,0.06)}
+    .sidebar .small{font-size:13px;color:var(--muted)}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btn-primary{background:var(--accent); color:white}
+    .btn-ghost{background:transparent;border:1px solid #e6eefc;color:var(--accent)}
+    nav {display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+    .stat{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#fbfdff;margin-top:10px}
+    .datepick{margin-top:10px;width:100%}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .task{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:12px;border-radius:10px;background:#fff;margin-bottom:10px;border-left:4px solid #e6eefc;transition:transform .22s,opacity .22s}
+    .task.compact{opacity:0.6; transform: scale(.98)}
+    .task .meta{font-size:13px;color:var(--muted)}
+    .task .title{font-weight:600;margin-bottom:6px}
+    .task .points{font-weight:700;color:var(--accent)}
+    .task .controls{display:flex;gap:8px;align-items:center}
+    .small-muted{font-size:12px;color:var(--muted)}
+    details{margin-bottom:8px}
+    summary{cursor:pointer; font-weight:600}
+    .history-list{display:flex;flex-direction:column;gap:8px}
+    .note{display:block;width:100%;padding:8px;border-radius:8px;border:1px solid #e6eefc;margin-top:8px}
+    .file-item{font-size:13px;padding:6px;background:#f7fbff;border-radius:6px;margin-top:6px}
+    .badge{padding:4px 8px;border-radius:999px;font-size:12px;color:white;background:var(--accent)}
+    .time{font-size:13px;color:var(--muted)}
+    @media (max-width:880px){.grid{grid-template-columns:1fr; padding:0 12px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>📚 Agenda Escolar — 4º Bimestre (Cronograma cargado)</h1>
+      <div style="font-size:13px; margin-top:6px; opacity:0.9">Tareas, pendientes y historial — Guarda localmente en este navegador.</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- SIDEBAR -->
+      <aside class="card sidebar">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Hostin — Agenda</div>
+            <div class="small-muted">Bimestre IV · Cronograma transcrito</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:700" id="todayLabel"></div>
+            <div class="small-muted" id="weekdayLabel"></div>
+          </div>
+        </div>
+
+        <div class="stat">
+          <div style="font-size:13px;color:var(--muted)">Tareas hoy</div>
+          <div id="countToday" style="font-weight:700">0</div>
+        </div>
+        <div class="stat">
+          <div style="font-size:13px;color:var(--muted)">Pendientes</div>
+          <div id="countPending" style="font-weight:700">0</div>
+        </div>
+        <div class="stat">
+          <div style="font-size:13px;color:var(--muted)">Completadas</div>
+          <div id="countDone" style="font-weight:700">0</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label class="small-muted">Seleccionar fecha</label>
+          <input id="dateSelect" class="datepick" type="date" />
+        </div>
+
+        <div style="margin-top:12px">
+          <button id="btnToday" class="btn btn-primary" style="width:100%">Volver a hoy</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small-muted">Agregar tarea manual</div>
+          <input id="newMateria" placeholder="Materia" class="note" />
+          <input id="newTitulo" placeholder="Tarea (titulo)" class="note" />
+          <input id="newFecha" type="date" class="note" />
+          <input id="newHora" placeholder="Hora (ej: 08:00 - 10:00)" class="note" />
+          <input id="newPuntos" placeholder="Puntos (ej: 10)" class="note" />
+          <textarea id="newResp" placeholder="Respuesta larga (instrucciones)" class="note" rows="3"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="addTaskBtn" class="btn btn-primary">Agregar tarea</button>
+            <button id="clearStorage" class="btn" style="background:#fee2e2;color:#7f1d1d">Reiniciar datos</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <section>
+        <!-- TAB: Tareas de Hoy -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="section-title">
+            <h2 style="margin:0">📅 Tareas de Hoy</h2>
+            <div class="small-muted">Revisa y marca como realizadas</div>
+          </div>
+          <div id="todayList"></div>
+        </div>
+
+        <!-- TAB: Pendientes -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="section-title">
+            <h2 style="margin:0">⏳ Pendientes</h2>
+            <div class="small-muted">Tareas que se vencieron y aún no completaste</div>
+          </div>
+          <div id="pendingList"></div>
+        </div>
+
+        <!-- TAB: Próximas -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="section-title">
+            <h2 style="margin:0">🔜 Próximas</h2>
+            <div class="small-muted">Tareas con fecha futura</div>
+          </div>
+          <div id="upcomingList"></div>
+        </div>
+
+        <!-- TAB: Historial -->
+        <div class="card">
+          <div class="section-title">
+            <h2 style="margin:0">✅ Historial</h2>
+            <div class="small-muted">Tareas completadas (agrupadas por fecha de asignación)</div>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /* =========================
+       Datos transcritos del cronograma que me diste
+       He llenado tareas por materia, con fecha, hora, puntos y una respuesta larga ejemplo.
+       Si querés cambiar texto/fechas, dime y lo ajusto.
+       ========================= */
+
+    const initialTasks = [
+      // Contabilidad II - Antonio Tacay Ordoñez
+      { id: 'cont-01', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Socialización y presentación: decisión sobre Instituto', fecha: '2025-08-03', hora: '08:00 - 09:30', puntos: 0, respuesta: 'Actividad de presentación: explica brevemente tu interés en el instituto y tus expectativas. Entregar resumen escrito en el cuaderno o documento digital.' },
+      { id: 'cont-02', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Actividad No.1: ¿Cuál es la importancia de la contabilidad?', fecha: '2025-08-10', hora: '08:00 - 09:30', puntos: 10, respuesta: 'Realiza un texto de 300-400 palabras explicando la importancia de la contabilidad en empresas pequeñas y cómo impacta en la toma de decisiones. Cita al menos 2 ejemplos reales.' },
+      { id: 'cont-03', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Excursión (actividad)', fecha: '2025-08-17', hora: '09:00 - 12:00', puntos: 10, respuesta: 'Asistir a la excursión; elaborar un informe de 1 página sobre la experiencia y relacionarlo con procesos contables observados.' },
+      { id: 'cont-04', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Organización de feria (actividad grupal)', fecha: '2025-08-31', hora: '08:00 - 12:00', puntos: 15, respuesta: 'Planificar y ejecutar un stand para la feria; entregar evidencia de la planificación (lista de actividades, responsabilidades y presupuesto estimado).' },
+      { id: 'cont-05', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Acto cívico y jornada deportiva', fecha: '2025-09-14', hora: '08:00 - 11:00', puntos: 10, respuesta: 'Participación en actividades cívicas y deportivas. Entregar comprobante de participación y reflexión de 200 palabras.' },
+      { id: 'cont-06', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Ejercicio práctico (según indicaciones)', fecha: '2025-09-28', hora: '08:00 - 10:00', puntos: 15, respuesta: 'Resolver el ejercicio práctico propuesto en clase siguiendo las indicaciones del docente; presentar en papel o formato digital.' },
+      { id: 'cont-07', materia: 'Contabilidad II', docente: 'Antonio Tacay Ordoñez', titulo: 'Evaluación final', fecha: '2025-10-05', hora: '08:00 - 10:00', puntos: 10, respuesta: 'Evaluación escrita bimestral sobre contenidos vistos; repaso de conceptos clave: costos, registros y estados financieros.' },
+
+      // Programación Comercial (Cronograma 1) - Ing. Cindy Paola Guiles
+      { id: 'pc-01', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Actividad #1: Desarrollo de listado de actividades publicitarias para feria', fecha: '2025-08-03', hora: '10:00 - 11:30', puntos: 15, respuesta: 'Crear un listado con al menos 8 actividades publicitarias (flyers, videos, posts, stands). Explicar objetivo y público objetivo de cada una.' },
+      { id: 'pc-02', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Actividad #2: Creación de video publicitario', fecha: '2025-08-10', hora: '10:00 - 12:00', puntos: 15, respuesta: 'Producción de un video corto (30-60s) promocionando la feria; incluir guion y storyboard. Entregar enlace o archivo.' },
+      { id: 'pc-03', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Examen parcial: Creación de trífoldes por carrera', fecha: '2025-08-31', hora: '10:00 - 11:30', puntos: 15, respuesta: 'Diseñar un tríptico informativo por carrera; entregar archivos listos para imprimir.' },
+      { id: 'pc-04', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Impresión/demostración actividades realizadas', fecha: '2025-09-07', hora: '10:00 - 12:00', puntos: 15, respuesta: 'Demostración práctica de materiales e impresión de muestras para la feria.' },
+      { id: 'pc-05', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Asistencia y actitud (durante el bimestre)', fecha: '2025-09-28', hora: '10:00 - 10:30', puntos: 10, respuesta: 'Evaluación continua de asistencia y actitud; se registrará en la hoja de clase.' },
+      { id: 'pc-06', materia: 'Programación Comercial', docente: 'Cindy Paola Guiles', titulo: 'Examen final', fecha: '2025-09-28', hora: '10:30 - 12:30', puntos: 30, respuesta: 'Examen final con énfasis en materiales publicitarios y herramientas digitales.' },
+
+      // Programación (Cronograma 2) - Ing. Cindy Paola Guiles
+      { id: 'pr-01', materia: 'Programación', docente: 'Cindy Paola Guiles', titulo: 'Crear formularios en C# (práctica)', fecha: '2025-08-03', hora: '12:00 - 13:30', puntos: 15, respuesta: 'Desarrollar un formulario en C# con controles básicos: labels, textboxes, buttons, checkbox, radiobuttons y picturebox.' },
+      { id: 'pr-02', materia: 'Programación', docente: 'Cindy Paola Guiles', titulo: 'Investigación: propiedades de controles', fecha: '2025-08-10', hora: '12:00 - 13:30', puntos: 15, respuesta: 'Investigar al menos 3 controles y documentar sus propiedades con ejemplos de código.' },
+      { id: 'pr-03', materia: 'Programación', docente: 'Cindy Paola Guiles', titulo: 'Examen parcial: Aplicar propiedades y apariencia en formularios', fecha: '2025-08-31', hora: '12:00 - 13:30', puntos: 15, respuesta: 'Prueba práctica sobre modificaciones visuales y propiedades de controles en formularios.' },
+      { id: 'pr-04', materia: 'Programación', docente: 'Cindy Paola Guiles', titulo: 'Proyecto funcional (negocio)', fecha: '2025-09-07', hora: '12:00 - 14:00', puntos: 15, respuesta: 'Proyecto funcional: diseñar la interfaz y lógica básica para un negocio (restaurante, farmacia o tienda online). Entregar presentación y demo.' },
+      { id: 'pr-05', materia: 'Programación', docente: 'Cindy Paola Guiles', titulo: 'Examen final', fecha: '2025-09-26', hora: '12:00 - 14:00', puntos: 30, respuesta: 'Examen final práctico y teórico sobre desarrollo de formularios y componentes.' },
+
+      // Administración
+      { id: 'adm-01', materia: 'Administración', docente: '---', titulo: 'Resumen: Organización y Planeación', fecha: '2025-08-10', hora: '14:00 - 15:00', puntos: 10, respuesta: 'Realizar resumen en el cuaderno o documento digital sobre Organización y Planeación (200-300 palabras).' },
+      { id: 'adm-02', materia: 'Administración', docente: '---', titulo: 'Cuestionario (20 preguntas)', fecha: '2025-08-17', hora: '14:00 - 15:00', puntos: 10, respuesta: 'Preparar un cuestionario de 20 preguntas con sus respuestas sobre los temas vistos.' },
+      { id: 'adm-03', materia: 'Administración', docente: '---', titulo: 'Organización de Feria - planificación', fecha: '2025-09-07', hora: '14:00 - 16:00', puntos: 20, respuesta: 'Planificación y gestión para la feria vocacional; entregar plan de trabajo por equipo.' },
+      { id: 'adm-04', materia: 'Administración', docente: '---', titulo: 'Presentación de Feria', fecha: '2025-09-21', hora: '14:00 - 16:00', puntos: 30, respuesta: 'Participación en la feria y entrega de evidencia de presentación.' },
+      { id: 'adm-05', materia: 'Administración', docente: '---', titulo: 'Evaluación bimestral', fecha: '2025-10-05', hora: '14:00 - 16:00', puntos: 20, respuesta: 'Prueba objetiva con temas de organización y planificación.' },
+
+      // Ética - Nadia Pérez
+      { id: 'et-01', materia: 'Ética', docente: 'Nadia Pérez', titulo: 'Autoevaluación (responder preguntas)', fecha: '2025-08-10', hora: '16:00 - 17:00', points: 10, puntos: 10, respuesta: 'Responder las preguntas brindadas por el docente y entregar en cuaderno o plataforma.' },
+      { id: 'et-02', materia: 'Ética', docente: 'Nadia Pérez', titulo: 'Resumen: Educación y Democracia', fecha: '2025-08-17', hora: '16:00 - 17:00', puntos: 10, respuesta: 'Escribir un resumen en el cuaderno sobre Educación y Democracia (200 palabras).' },
+      { id: 'et-03', materia: 'Ética', docente: 'Nadia Pérez', titulo: 'Organización de Feria', fecha: '2025-09-07', hora: '16:00 - 17:30', puntos: 20, respuesta: 'Participar en la organización de la feria vocacional; entregar evidencias.' },
+      { id: 'et-04', materia: 'Ética', docente: 'Nadia Pérez', titulo: 'Presentación de Feria', fecha: '2025-09-21', hora: '16:00 - 17:30', puntos: 30, respuesta: 'Participar en la presentación para la feria; evidenciar participación.' },
+      { id: 'et-05', materia: 'Ética', docente: 'Nadia Pérez', titulo: 'Evaluación Bimestral', fecha: '2025-10-05', hora: '16:00 - 17:30', puntos: 20, respuesta: 'Evaluación escrita sobre democracia y educación.' }
+    ];
+
+    /* ========= Normalizar datos y persistencia ========== */
+    function todayISO(){ return new Date().toISOString().slice(0,10); }
+    function readable(d){ const x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString(); }
+    function ensureISO(dateStr){
+      // if already in ISO return, else try to parse
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return d.toISOString().slice(0,10);
+    }
+
+    // Load or init
+    let tasks = JSON.parse(localStorage.getItem('agenda_tasks_v1')) || (initialTasks.map(t=>{
+      return {
+        ...t,
+        fecha: ensureISO(t.fecha),
+        estado: 'pendiente', // pendiente | completada
+        fechaCompletado: null,
+        nota: '',
+        archivos: []
+      };
+    }));
+
+    // Save helper
+    function save(){ localStorage.setItem('agenda_tasks_v1', JSON.stringify(tasks)); updateUI(); }
+
+    /* ========== UI Rendering ========== */
+    const todayLabel = document.getElementById('todayLabel');
+    const weekdayLabel = document.getElementById('weekdayLabel');
+    const dateSelect = document.getElementById('dateSelect');
+    const btnToday = document.getElementById('btnToday');
+
+    const todayList = document.getElementById('todayList');
+    const pendingList = document.getElementById('pendingList');
+    const upcomingList = document.getElementById('upcomingList');
+    const historyList = document.getElementById('historyList');
+
+    const countToday = document.getElementById('countToday');
+    const countPending = document.getElementById('countPending');
+    const countDone = document.getElementById('countDone');
+
+    // Sidebar add controls
+    document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+      const materia = document.getElementById('newMateria').value.trim();
+      const titulo = document.getElementById('newTitulo').value.trim();
+      const fecha = document.getElementById('newFecha').value;
+      const hora = document.getElementById('newHora').value.trim();
+      const puntos = parseInt(document.getElementById('newPuntos').value || '0');
+      const resp = document.getElementById('newResp').value.trim();
+      if(!materia || !titulo || !fecha){ alert('Completa materia, título y fecha'); return; }
+      const id = 'm' + Date.now();
+      tasks.push({ id, materia, docente:'Manual', titulo, fecha: ensureISO(fecha), hora, puntos, respuesta: resp || '', estado:'pendiente', fechaCompletado:null, nota:'', archivos:[] });
+      save();
+      // clear
+      document.getElementById('newMateria').value=''; document.getElementById('newTitulo').value=''; document.getElementById('newFecha').value=''; document.getElementById('newHora').value=''; document.getElementById('newPuntos').value=''; document.getElementById('newResp').value='';
+      alert('Tarea agregada');
+    });
+
+    document.getElementById('clearStorage').addEventListener('click', ()=>{
+      if(confirm('Reiniciar datos y recargar (se perderán cambios)?')) {
+        localStorage.removeItem('agenda_tasks_v1'); location.reload();
+      }
+    });
+
+    // Date pick
+    dateSelect.value = todayISO();
+    dateSelect.addEventListener('change', ()=> updateUI());
+
+    btnToday.addEventListener('click', ()=>{ dateSelect.value = todayISO(); updateUI(); });
+
+    // Mark complete
+    function markComplete(id){
+      const t = tasks.find(x=>x.id===id);
+      if(!t) return;
+      t.estado = 'completada';
+      t.fechaCompletado = todayISO();
+      save();
+      alert('Tarea marcada como completada y enviada al historial.');
+    }
+
+    // Mark as undone
+    function undoComplete(id){
+      const t = tasks.find(x=>x.id===id);
+      if(!t) return;
+      t.estado = 'pendiente';
+      t.fechaCompletado = null;
+      save();
+    }
+
+    // Add note
+    function addNote(id){
+      const txt = prompt('Escribe la nota o respuesta que quieres guardar:');
+      if(txt!==null){
+        const t = tasks.find(x=>x.id===id);
+        if(t){ t.nota = txt; save(); alert('Nota guardada.'); }
+      }
+    }
+
+    // Attach file (simulado)
+    function attachFile(id){
+      const fname = prompt('Nombre de archivo (ej: respuesta.pdf):');
+      if(fname){
+        const t = tasks.find(x=>x.id===id);
+        if(t){ t.archivos.push(fname); save(); alert('Archivo agregado (simulado): ' + fname); }
+      }
+    }
+
+    // View full response
+    function viewResponse(id){
+      const t = tasks.find(x=>x.id===id);
+      if(!t) return;
+      let text = 'Materia: ' + t.materia + '\\n';
+      text += 'Título: ' + t.titulo + '\\n';
+      text += 'Fecha: ' + t.fecha + ' • Hora: ' + (t.hora || '—') + '\\n';
+      text += 'Puntos: ' + (t.puntos || 0) + '\\n\\n';
+      text += 'Respuesta / Instrucciones:\\n' + (t.respuesta || 'No hay instrucciones') + '\\n\\n';
+      text += t.nota ? ('Tu nota guardada:\\n' + t.nota + '\\n\\n') : '';
+      if(t.archivos && t.archivos.length) text += 'Archivos: ' + t.archivos.join(', ') + '\\n\\n';
+      alert(text);
+    }
+
+    // When page loads, check tasks with past dates: they stay pending unless completed.
+    function reclassifyPast(){
+      // nothing automatic to move; pending defined by date<today and estado!='completada'
+      // We just keep estados as 'pendiente' (user decides to mark complete).
+    }
+
+    // Group historial by fechaAsignada
+    function groupHistory(){
+      const done = tasks.filter(t=>t.estado==='completada').sort((a,b)=> (b.fechaCompletado||'') - (a.fechaCompletado||''));
+      const byDate = {};
+      done.forEach(t=>{
+        const key = t.fecha;
+        if(!byDate[key]) byDate[key]=[];
+        byDate[key].push(t);
+      });
+      return byDate;
+    }
+
+    // Render lists
+    function updateUI(){
+      reclassifyPast();
+      const selected = dateSelect.value || todayISO();
+      const today = selected;
+      todayLabel.textContent = readable(today);
+      const weekday = new Date(today).toLocaleDateString(undefined, {weekday:'long'});
+      weekdayLabel.textContent = weekday;
+
+      // Partition
+      const listToday = tasks.filter(t => t.fecha === today && t.estado !== 'completada').sort((a,b)=>a.hora.localeCompare(b.hora||''));
+      const listPending = tasks.filter(t => (t.fecha < today) && t.estado !== 'completada').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+      const listUpcoming = tasks.filter(t => t.fecha > today && t.estado !== 'completada').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+      const historyBy = groupHistory();
+
+      // counts
+      countToday.textContent = listToday.length;
+      countPending.textContent = listPending.length;
+      countDone.textContent = Object.values(historyBy).reduce((s,arr)=>s+arr.length,0);
+
+      // render Today
+      todayList.innerHTML = '';
+      if(listToday.length===0){
+        todayList.innerHTML = '<div class="small-muted" style="padding:12px;border-radius:8px;background:#fbfdff">No hay tareas asignadas para esta fecha.</div>';
+      } else {
+        listToday.forEach(t => {
+          const el = document.createElement('div');
+          el.className = 'task';
+          el.innerHTML = `
+            <div style="flex:1">
+              <div class="title">${t.materia} · <span style="font-weight:600">${t.titulo}</span></div>
+              <div class="meta">${t.docente ? (t.docente + ' · ') : ''}<span class="time">${t.hora || 'Hora no definida'}</span> · <span class="points">${t.puntos||0} pts</span></div>
+              <div class="small-muted" style="margin-top:8px">${(t.respuesta||'No hay instrucciones detalladas.').slice(0,280)}${(t.respuesta||'').length>280?'...':''}</div>
+              ${t.nota ? '<div class="small-muted" style="margin-top:8px"><strong>Tu nota:</strong> ' + (t.nota.length>120? t.nota.slice(0,120)+'...': t.nota) + '</div>':''}
+              ${t.archivos && t.archivos.length ? '<div style="margin-top:8px"><strong>Archivos:</strong> ' + t.archivos.join(', ') + '</div>':''}
+            </div>
+            <div class="controls">
+              <button class="btn" style="background:#eef2ff;color:#123085" onclick="viewResponse('${t.id}')">Ver respuesta</button>
+              <button class="btn" style="background:#f3f4f6;color:#111" onclick="addNote('${t.id}')">Nota</button>
+              <button class="btn" style="background:#fef3c7;color:#7c5f00" onclick="attachFile('${t.id}')">Adjuntar</button>
+              <button class="btn" style="background:var(--success);color:white" onclick="markComplete('${t.id}')">✔ Terminado</button>
+            </div>
+          `;
+          todayList.appendChild(el);
+        });
+      }
+
+      // render Pending
+      pendingList.innerHTML = '';
+      if(listPending.length===0){
+        pendingList.innerHTML = '<div class="small-muted" style="padding:12px;border-radius:8px;background:#fbfdff">No hay tareas pendientes vencidas.</div>';
+      } else {
+        listPending.forEach(t=>{
+          const el = document.createElement('div');
+          el.className = 'task';
+          el.innerHTML = `
+            <div style="flex:1">
+              <div class="title">${t.materia} · <span style="font-weight:600">${t.titulo}</span></div>
+              <div class="meta">Asignada: ${readable(t.fecha)} · ${t.hora || 'Hora no definida'} · <span class="points">${t.puntos||0} pts</span></div>
+              <div class="small-muted" style="margin-top:8px">${(t.respuesta||'No hay instrucciones').slice(0,200)}${(t.respuesta||'').length>200?'...':''}</div>
+            </div>
+            <div class="controls">
+              <button class="btn" onclick="viewResponse('${t.id}')">Ver</button>
+              <button class="btn" onclick="addNote('${t.id}')">Nota</button>
+              <button class="btn" onclick="markComplete('${t.id}')" style="background:var(--success);color:white">Marcar como hecha</button>
+            </div>
+          `;
+          pendingList.appendChild(el);
+        });
+      }
+
+      // render Upcoming
+      upcomingList.innerHTML = '';
+      if(listUpcoming.length===0){
+        upcomingList.innerHTML = '<div class="small-muted" style="padding:12px;border-radius:8px;background:#fbfdff">No hay tareas próximas.</div>';
+      } else {
+        listUpcoming.forEach(t=>{
+          const el = document.createElement('div');
+          el.className = 'task';
+          el.innerHTML = `
+            <div style="flex:1">
+              <div class="title">${t.materia} · <span style="font-weight:600">${t.titulo}</span></div>
+              <div class="meta">Asignada: ${readable(t.fecha)} · ${t.hora || 'Hora no definida'} · <span class="points">${t.puntos||0} pts</span></div>
+              <div class="small-muted" style="margin-top:8px">${(t.respuesta||'No hay instrucciones').slice(0,220)}${(t.respuesta||'').length>220?'...':''}</div>
+            </div>
+            <div class="controls">
+              <button class="btn" onclick="viewResponse('${t.id}')">Ver</button>
+              <button class="btn" onclick="addNote('${t.id}')">Preparar nota</button>
+            </div>
+          `;
+          upcomingList.appendChild(el);
+        });
+      }
+
+      // render History grouped by fecha asignada
+      historyList.innerHTML = '';
+      const grouped = groupHistory();
+      const keys = Object.keys(grouped).sort((a,b)=> b.localeCompare(a)); // recent first by assigned date
+      if(keys.length===0){
+        historyList.innerHTML = '<div class="small-muted" style="padding:12px;border-radius:8px;background:#fbfdff">No has completado tareas aún.</div>';
+      } else {
+        keys.forEach(fecha=>{
+          const section = document.createElement('details');
+          section.innerHTML = `<summary>📅 ${readable(fecha)} · ${grouped[fecha].length} tarea(s)</summary>`;
+          const ul = document.createElement('div');
+          ul.className = 'history-list';
+          grouped[fecha].forEach(t=>{
+            const item = document.createElement('div');
+            item.className = 'task compact';
+            item.innerHTML = `
+              <div style="flex:1">
+                <div class="title">${t.materia} · ${t.titulo}</div>
+                <div class="meta">Completada el: ${readable(t.fechaCompletado)} · ${t.hora || ''} · ${t.puntos||0} pts</div>
+              </div>
+              <div class="controls">
+                <button class="btn" onclick="viewResponse('${t.id}')">Ver</button>
+                <button class="btn" onclick="undoComplete('${t.id}')">Deshacer</button>
+              </div>
+            `;
+            ul.appendChild(item);
+          });
+          section.appendChild(ul);
+          historyList.appendChild(section);
+        });
+      }
+    }
+
+    // initial render
+    updateUI();
+
+    // expose some functions globally for inline onclick (quick)
+    window.markComplete = (id)=>{ markComplete(id); };
+    window.undoComplete = (id)=>{ undoComplete(id); };
+    window.addNote = (id)=>{ addNote(id); };
+    window.attachFile = (id)=>{ attachFile(id); };
+    window.viewResponse = (id)=>{ viewResponse(id); };
+
+    // Auto-save every 5 seconds (just in case)
+    setInterval(save, 5000);
+
+  </script>
+</body>
+</html>
